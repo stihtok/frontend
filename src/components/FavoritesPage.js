@@ -81,7 +81,7 @@ function FavoritesPage() {
       return (
         <Row key={stih?.id ?? id} className="justify-content-center page">
           <Col xs="auto">
-            <Stih stih={stih} />
+            <Stih stih={stih} showLearn />
           </Col>
         </Row>
       )

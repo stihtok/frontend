@@ -13,6 +13,8 @@ import Navigation from "./Parts/Navigation";
 import {Helmet} from "react-helmet";
 import { useLocation } from "react-router-dom";
 import Animation from "./Animation";
+import { db } from "./db";
+import ErrorPage from "./error-page";
 
 function SinglePage() {
 
@@ -22,20 +24,32 @@ function SinglePage() {
   let location = useLocation();
 
   useEffect(() => {
+    let cancelled = false;
     setIsLoading(true);
-    ky.get("/api/stih/" + stihId, { timeout: 20000 })
-    .json()
-    .then(response => {
-      setStih(response);
-    })
-    .finally(() => setIsLoading(false))
-    .catch((error) => {
-      console.log(error)
-    });
-  }, []);
+    setStih(null);
+    async function load() {
+      try {
+        let cached;
+        try {
+          cached = await db.likes.get({ stihId: Number(stihId) });
+          if (!cached) cached = await db.likes.get({ stihId });
+        } catch (error) {
+          // Reading a poem still works when local storage is unavailable.
+        }
+        const result = cached?.stih || await ky.get("/api/stih/" + stihId, { timeout: 20000 }).json();
+        if (!cancelled) setStih(result);
+      } catch (error) {
+        console.log(error);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [stihId]);
 
   function MetaTags() {
-    if (!isLoading) {
+    if (!isLoading && stih) {
       return(
         <Helmet>
         <meta property="og:type" content="article" />
@@ -67,7 +81,7 @@ function SinglePage() {
         <Animation>
         <Row className="justify-content-center">
           <Col xs="auto">
-            {isLoading ? <Loading /> : <Stih stih={stih} />}
+            {isLoading ? <Loading /> : stih ? <Stih key={`${stihId}-${location.search}`} stih={stih} learning={new URLSearchParams(location.search).get("learn") === "1"} /> : <ErrorPage />}
           </Col>
         </Row>
         </Animation>
