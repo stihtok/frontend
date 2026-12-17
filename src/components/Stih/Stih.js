@@ -20,7 +20,7 @@ const Stih = forwardRef((props, ref) => {
         <Body body={props.stih.body} highlight={props.highlight} learnMode={props.learning ? mode : undefined}/>
         <Date date={props.stih.createdAt} />
         <div className="stih-actions">
-          {props.showLearn && <Link className="learn-action learn-entry" to={`/stih/${props.stih.id}?learn=1`}><LearnIcon />Учить</Link>}
+          {props.showLearn && <Link className="learn-action learn-entry" to={`/stih/${props.stih.id}?learn=1`} aria-label="Учить наизусть" title="Учить наизусть"><LearnIcon /></Link>}
           <Like id={props.stih.id} stih={props.stih} />
         </div>
         {props.learning && <LearnControls mode={mode} onChange={setMode} />}
