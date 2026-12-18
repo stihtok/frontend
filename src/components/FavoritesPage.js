@@ -79,7 +79,7 @@ function FavoritesPage() {
                         <img className="empty-favorites-learn-arrow" src={arrow2} alt="" aria-hidden="true" />
                         <p>После этого будет доступен режим «Наизусть»</p>
                       </div>
-                      <div className="message" style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}><p><span style={{color:"red"}}>*</span> уголки можно читать,<br />даже без интернета</p></div>
+                      <div className="message" style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}><p><span style={{color:"red"}}>*</span> уголки можно читать<br />даже без интернета</p></div>
                   </div>
           </Col>
         </Row>)
