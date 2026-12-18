@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import ky from "ky";
 
-function Like({ id: stihId, stih, children }) {
+function Like({ id: stihId, stih, children, initiallyLiked = false }) {
     const saved = useLiveQuery(
         () => db.likes.get({ stihId }).then(row => row ?? null),
         [stihId]
     );
     const [isSaving, setIsSaving] = useState(false);
-    const liked = Boolean(saved);
+    const liked = saved === undefined ? initiallyLiked : Boolean(saved);
 
     useEffect(() => {
         if (saved && !saved.stih && stih) {

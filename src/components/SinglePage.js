@@ -19,7 +19,8 @@ import ErrorPage from "./error-page";
 function SinglePage() {
 
   let { stihId } = useParams()
-  let [stih, setStih] = useState(null);
+  const [loaded, setLoaded] = useState(null);
+  const stih = loaded?.stih;
   let [isLoading, setIsLoading] = useState(true);
   const location = useLocation();
   const learning = new URLSearchParams(location.search).get("learn") === "1";
@@ -28,13 +29,13 @@ function SinglePage() {
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
-    setStih(null);
+    setLoaded(null);
     async function load() {
       try {
         let cached;
         try {
           cached = await db.likes.get({ stihId: Number(stihId) });
-          if (!cached?.stih) cached = await db.likes.get({ stihId });
+          if (!cached?.stih) cached = (await db.likes.get({ stihId })) ?? cached;
         } catch (error) {
           // Reading a poem still works when local storage is unavailable.
         }
@@ -42,7 +43,7 @@ function SinglePage() {
         if (!result && !readSavedPoemOnly) {
           result = await ky.get("/api/stih/" + stihId, { timeout: 20000 }).json();
         }
-        if (!cancelled) setStih(result);
+        if (!cancelled) setLoaded({ stih: result, initiallyLiked: Boolean(cached) });
       } catch (error) {
         console.log(error);
       } finally {
@@ -87,7 +88,7 @@ function SinglePage() {
         <Row className="justify-content-center">
           <Col xs="auto">
             {isLoading ? <Loading /> : stih ? (
-              <Stih key={`${stihId}-${location.search}`} stih={stih} learning={learning} />
+              <Stih key={`${stihId}-${location.search}`} stih={stih} learning={learning} initiallyLiked={loaded.initiallyLiked} />
             ) : readSavedPoemOnly ? (
               <p className="message center">Сохранённый текст недоступен. Попробуйте открыть стихотворение заново из «Уголков».</p>
             ) : <ErrorPage />}

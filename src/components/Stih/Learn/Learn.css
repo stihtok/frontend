@@ -1,5 +1,5 @@
 .stih-actions { position: relative; }
-.learn-action.learn-entry { position: absolute; left: calc(85% - 52px); top: 10px; width: 44px; justify-content: center; font-size: inherit; }
+.learn-action.learn-entry { position: absolute; left: calc(85% - 52px); top: 9px; width: 44px; justify-content: center; font-size: inherit; }
 a.learn-entry { animation: learn-label-in 400ms ease-in-out; }
 .learn-entry svg { width: 2em; height: 2em; }
 .learn-action {

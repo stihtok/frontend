@@ -6,12 +6,21 @@ import SinglePage from './SinglePage';
 
 jest.mock('ky', () => ({ get: jest.fn() }));
 jest.mock('./db', () => ({ db: { likes: { get: jest.fn() } } }));
-jest.mock('./Stih/Stih', () => ({ stih, learning }) => learning && stih.body);
+jest.mock('dexie-react-hooks', () => ({ useLiveQuery: () => undefined }));
+jest.mock('./Stih/Stih', () => {
+  const Like = jest.requireActual('./Stih/Like/Like').default;
+  return ({ stih, learning, initiallyLiked }) => learning && (
+    <>
+      {stih.body}
+      <Like id={stih.id} stih={stih} initiallyLiked={initiallyLiked} />
+    </>
+  );
+});
 jest.mock('./Parts/Navigation', () => () => null);
 jest.mock('./Parts/BackButton', () => () => null);
 jest.mock('./Animation', () => ({ children }) => children);
 
-const poem = { title: 'Стихотворение', body: 'Сохранённые строки', author: { name: 'Автор' } };
+const poem = { id: 42, title: 'Стихотворение', body: 'Сохранённые строки', author: { name: 'Автор' } };
 
 function openLearningPage(state) {
   render(
@@ -29,6 +38,7 @@ test('learning from Favorites reads the saved text without a network request', a
   db.likes.get.mockResolvedValue({ stih: poem });
   openLearningPage({ readSavedPoemOnly: true });
   expect(await screen.findByText(poem.body)).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'В избранном' }).checked).toBe(true);
   expect(db.likes.get).toHaveBeenCalledWith({ stihId: 42 });
   expect(ky.get).not.toHaveBeenCalled();
 });
@@ -45,5 +55,6 @@ test('a direct learning link still works without a saved copy', async () => {
   ky.get.mockReturnValue({ json: async () => poem });
   openLearningPage();
   expect(await screen.findByText(poem.body)).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'В избранном' }).checked).toBe(false);
   expect(ky.get).toHaveBeenCalledWith('/api/stih/42', { timeout: 20000 });
 });
