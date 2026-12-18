@@ -9,7 +9,7 @@ export function LearnIcon() {
 export function LearnControls({ mode, onChange }) {
   return <div className="learn-controls">
     <button type="button" className="learn-action learn-mode" onClick={() => onChange((mode + 1) % modes.length)} aria-label={`Сменить режим: ${modes[mode]}`}>
-      <LearnIcon /><span key={mode} className="learn-mode-label">{modes[mode]}</span>
+      <span key={mode} className="learn-mode-label">{modes[mode]}</span><LearnIcon />
     </button>
   </div>;
 }
