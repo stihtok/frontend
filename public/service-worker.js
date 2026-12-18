@@ -24,7 +24,7 @@
         'cdn.jsdelivr.net'
     ]
 
-    // Bump this to invalidate old caches after deploys
+    // Keep the offline cache across releases. Build assets already include content hashes.
     const CACHE_NAME = 'pwa-cache-v2'
 
     // The Util Function to hack URLs of intercepted requests
@@ -71,7 +71,7 @@
           const cacheNames = await caches.keys()
           await Promise.all(
             cacheNames
-              .filter((name) => name !== CACHE_NAME)
+              .filter((name) => name.startsWith('pwa-cache-') && name !== CACHE_NAME)
               .map((name) => caches.delete(name))
           )
           await self.clients.claim()
@@ -93,8 +93,10 @@
         (async () => {
           try {
             const networkResponse = await fetch(getFixedUrl(event.request), { cache: 'no-store' })
-            const cache = await caches.open(CACHE_NAME)
-            cache.put(event.request, networkResponse.clone()).catch(() => {})
+            if (networkResponse.ok) {
+              const cache = await caches.open(CACHE_NAME)
+              await cache.put(event.request, networkResponse.clone()).catch(() => {})
+            }
             return networkResponse
           } catch (e) {
             const cached = await caches.match(event.request)

@@ -1,67 +1,39 @@
-// Lightweight service-worker registration with auto-update + auto-reload.
-// Goal: after deploy, users get the new version without requiring hard refresh.
-
 (function () {
-  if (!("serviceWorker" in navigator)) return;
+  const serviceWorker = navigator.serviceWorker;
+  if (!serviceWorker) return;
 
-  // Avoid infinite reload loops if something goes wrong.
-  const RELOAD_GUARD_KEY = "sw-reload-guard";
+  let controller = serviceWorker.controller;
+  let reloadPending = false;
+  let reloading = false;
 
-  const forceReloadOnce = () => {
-    try {
-      if (sessionStorage.getItem(RELOAD_GUARD_KEY) === "1") return;
-      sessionStorage.setItem(RELOAD_GUARD_KEY, "1");
-    } catch (_) {
-      // ignore
-    }
+  function reloadWhenVisible() {
+    if (!reloadPending || reloading || document.visibilityState !== 'visible') return;
+    reloading = true;
     window.location.reload();
-  };
+  }
 
-  const sendSkipWaiting = (registration) => {
-    if (registration && registration.waiting) {
-      registration.waiting.postMessage({ type: "SKIP_WAITING" });
-      return true;
+  serviceWorker.addEventListener('controllerchange', () => {
+    const nextController = serviceWorker.controller;
+    if (controller && nextController && nextController !== controller) {
+      reloadPending = true;
     }
-    return false;
-  };
-
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/service-worker.js")
-      .then((registration) => {
-        // If there's already a waiting worker (e.g. user opened after deploy), activate it.
-        sendSkipWaiting(registration);
-
-        // When a new SW is found, wait for it to install and then activate immediately.
-        registration.addEventListener("updatefound", () => {
-          const installing = registration.installing;
-          if (!installing) return;
-
-          installing.addEventListener("statechange", () => {
-            if (installing.state !== "installed") return;
-            // If we already have a controller, this is an update (not first install).
-            if (navigator.serviceWorker.controller) {
-              sendSkipWaiting(registration);
-            }
-          });
-        });
-
-        // Proactively check for updates when the tab becomes visible.
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") {
-            registration.update().catch(() => {});
-          }
-        });
-      })
-      .catch(() => {
-        // ignore registration errors
-      });
-
-    // When the active SW changes, reload so the new assets are actually used.
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      forceReloadOnce();
-    });
+    controller = nextController;
+    reloadWhenVisible();
   });
+
+  serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
+    .then(registration => {
+      function checkForUpdate() {
+        if (document.visibilityState !== 'visible') return;
+        reloadWhenVisible();
+        if (!reloading) registration.update().catch(() => {});
+      }
+
+      registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+      document.addEventListener('visibilitychange', checkForUpdate);
+      window.addEventListener('pageshow', checkForUpdate);
+      window.addEventListener('online', checkForUpdate);
+      checkForUpdate();
+    })
+    .catch(() => {});
 })();
-
-
