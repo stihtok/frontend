@@ -1,0 +1,26 @@
+.empty-favorites-demo { position: relative; }
+.empty-favorites-demo .empty-favorites-learn-icon,
+.empty-favorites-learn-note {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 750ms cubic-bezier(.4, 0, .2, 1), visibility 0s linear 750ms;
+}
+.empty-favorites-demo .empty-favorites-learn-icon { cursor: default; }
+.empty-favorites-demo input:checked ~ .empty-favorites-learn-icon,
+.empty-favorites-demo input:checked ~ .empty-favorites-learn-note {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* Keep the note in the flow even while hidden, so the column and arrow stay put. */
+.empty-favorites-learn-note {
+  max-width: 260px;
+  margin: 12px auto 0;
+  text-align: center;
+}
+.empty-favorites-learn-note p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .empty-favorites-demo .empty-favorites-learn-icon,
+  .empty-favorites-learn-note { transition: none; }
+}
