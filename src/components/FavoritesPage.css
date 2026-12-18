@@ -1,26 +1,54 @@
 .empty-favorites-demo { position: relative; }
 .empty-favorites-demo .empty-favorites-learn-icon,
-.empty-favorites-learn-note {
+.empty-favorites-learn-arrow,
+.empty-favorites-learn-note p {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 750ms cubic-bezier(.4, 0, .2, 1), visibility 0s linear 750ms;
+  transition: opacity 800ms cubic-bezier(.4, 0, .2, 1), visibility 0s linear 800ms;
 }
-.empty-favorites-demo .empty-favorites-learn-icon { cursor: default; }
+.empty-favorites-demo .empty-favorites-learn-icon {
+  cursor: default;
+  transition-duration: 400ms, 0s;
+  transition-delay: 0s, 400ms;
+}
 .empty-favorites-demo input:checked ~ .empty-favorites-learn-icon,
-.empty-favorites-demo input:checked ~ .empty-favorites-learn-note {
+.empty-favorites-demo input:checked ~ .empty-favorites-learn-note .empty-favorites-learn-arrow,
+.empty-favorites-demo input:checked ~ .empty-favorites-learn-note p {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
 }
-/* Keep the note in the flow even while hidden, so the column and arrow stay put. */
+/* Keep the arrow and text in the flow while hidden to avoid layout shifts. */
 .empty-favorites-learn-note {
+  position: relative;
   max-width: 260px;
-  margin: 12px auto 0;
+  margin: -32px auto 0;
+  font-size: inherit;
+  line-height: 1.5;
   text-align: center;
+}
+.empty-favorites-learn-arrow {
+  display: block;
+  width: 33px;
+  height: 90px;
+  margin-left: calc(85% - 70px);
+  margin-bottom: 6px;
+  clip-path: inset(0 0 100% 0);
+  transition: opacity 700ms cubic-bezier(.4, 0, .2, 1), clip-path 700ms cubic-bezier(.4, 0, .2, 1), visibility 0s linear 700ms;
+}
+.empty-favorites-demo input:checked ~ .empty-favorites-learn-note .empty-favorites-learn-arrow {
+  clip-path: inset(0);
+  transition-delay: 400ms;
+}
+.empty-favorites-demo input:checked ~ .empty-favorites-learn-note p {
+  transition-delay: 1100ms;
 }
 .empty-favorites-learn-note p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .empty-favorites-demo .empty-favorites-learn-icon,
-  .empty-favorites-learn-note { transition: none; }
+  .empty-favorites-learn-arrow,
+  .empty-favorites-learn-note p { transition: none; }
+  .empty-favorites-demo input:checked ~ .empty-favorites-learn-note .empty-favorites-learn-arrow,
+  .empty-favorites-demo input:checked ~ .empty-favorites-learn-note p { transition-delay: 0s; }
 }

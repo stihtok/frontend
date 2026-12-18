@@ -13,6 +13,7 @@ import "./FavoritesPage.css";
 import Loading from "./Loading";
 import "./Stih/Like/Like.css";
 import arrow from './img/arrow.svg';
+import arrow2 from './img/arrow2.svg';
 import ErrorPage from "./error-page";
 import { useLocation } from "react-router-dom";
 import Animation from "./Animation";
@@ -75,6 +76,7 @@ function FavoritesPage() {
                       <div className="like-triangle"><div className="like-triangle-inner"></div></div>
                       <span className="learn-action learn-entry empty-favorites-learn-icon" aria-hidden="true"><LearnIcon /></span>
                       <div id="empty-favorites-learn-note" className="empty-favorites-learn-note message">
+                        <img className="empty-favorites-learn-arrow" src={arrow2} alt="" aria-hidden="true" />
                         <p>После этого будет доступен режим учения наизусть</p>
                       </div>
                       <div className="message" style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}><p><span style={{color:"red"}}>*</span> их можно будет читать,<br />даже когда нет интернета</p></div>
