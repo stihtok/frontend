@@ -21,7 +21,9 @@ function SinglePage() {
   let { stihId } = useParams()
   let [stih, setStih] = useState(null);
   let [isLoading, setIsLoading] = useState(true);
-  let location = useLocation();
+  const location = useLocation();
+  const learning = new URLSearchParams(location.search).get("learn") === "1";
+  const readSavedPoemOnly = learning && location.state?.readSavedPoemOnly === true;
 
   useEffect(() => {
     let cancelled = false;
@@ -32,11 +34,14 @@ function SinglePage() {
         let cached;
         try {
           cached = await db.likes.get({ stihId: Number(stihId) });
-          if (!cached) cached = await db.likes.get({ stihId });
+          if (!cached?.stih) cached = await db.likes.get({ stihId });
         } catch (error) {
           // Reading a poem still works when local storage is unavailable.
         }
-        const result = cached?.stih || await ky.get("/api/stih/" + stihId, { timeout: 20000 }).json();
+        let result = cached?.stih ?? null;
+        if (!result && !readSavedPoemOnly) {
+          result = await ky.get("/api/stih/" + stihId, { timeout: 20000 }).json();
+        }
         if (!cancelled) setStih(result);
       } catch (error) {
         console.log(error);
@@ -46,7 +51,7 @@ function SinglePage() {
     }
     load();
     return () => { cancelled = true; };
-  }, [stihId]);
+  }, [stihId, readSavedPoemOnly]);
 
   function MetaTags() {
     if (!isLoading && stih) {
@@ -81,7 +86,11 @@ function SinglePage() {
         <Animation>
         <Row className="justify-content-center">
           <Col xs="auto">
-            {isLoading ? <Loading /> : stih ? <Stih key={`${stihId}-${location.search}`} stih={stih} learning={new URLSearchParams(location.search).get("learn") === "1"} /> : <ErrorPage />}
+            {isLoading ? <Loading /> : stih ? (
+              <Stih key={`${stihId}-${location.search}`} stih={stih} learning={learning} />
+            ) : readSavedPoemOnly ? (
+              <p className="message center">Сохранённый текст недоступен. Попробуйте открыть стихотворение заново из «Уголков».</p>
+            ) : <ErrorPage />}
           </Col>
         </Row>
         </Animation>

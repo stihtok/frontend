@@ -23,7 +23,9 @@ const Stih = forwardRef((props, ref) => {
           {props.learning && <LearnControls mode={mode} onChange={setMode} />}
           <Like key={props.stih.id} id={props.stih.id} stih={props.stih}>
             {!props.learning && (
-              <Link className="learn-action learn-entry" to={`/stih/${props.stih.id}?learn=1`} aria-label="Учить наизусть" title="Учить наизусть">
+              <Link className="learn-action learn-entry" to={`/stih/${props.stih.id}?learn=1`}
+                state={props.learnFromFavorites ? { readSavedPoemOnly: true } : undefined}
+                aria-label="Учить наизусть" title="Учить наизусть">
                 <LearnIcon />
               </Link>
             )}

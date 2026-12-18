@@ -69,7 +69,7 @@ function FavoritesPage() {
       return (<Row className="justify-content-center">
                   <Col xs="auto">
                   <div style={{marginTop:"50px", textAlign: "center"}} className="message"><h2 className="center">Здесь пока пусто</h2>
-                  <p style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}>Добавляйте стихи в избранное,<br />загибая уголки.</p></div>
+                  <p style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}>Добавляйте стихи в избранное,<br />загибая уголки</p></div>
                   <div style={{textAlign:"right", marginRight:"20px"}}><img style={{rotate: "-3deg"}} src={arrow} alt="arrow" /></div>
                   <div style={{marginTop:"5px"}} className="like-root empty-favorites-demo">
                       <input type="checkbox" autoComplete="off" aria-label="Попробовать загнуть уголок" aria-controls="empty-favorites-learn-note" />
@@ -77,9 +77,9 @@ function FavoritesPage() {
                       <span className="learn-action learn-entry empty-favorites-learn-icon" aria-hidden="true"><LearnIcon /></span>
                       <div id="empty-favorites-learn-note" className="empty-favorites-learn-note message">
                         <img className="empty-favorites-learn-arrow" src={arrow2} alt="" aria-hidden="true" />
-                        <p>После этого будет доступен режим учения наизусть</p>
+                        <p>После этого будет доступен режим «Наизусть»</p>
                       </div>
-                      <div className="message" style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}><p><span style={{color:"red"}}>*</span> их можно будет читать,<br />даже когда нет интернета</p></div>
+                      <div className="message" style={{marginBottom:"5px", marginTop:"50px", textAlign: "center"}}><p><span style={{color:"red"}}>*</span> уголки можно читать,<br />даже без интернета</p></div>
                   </div>
           </Col>
         </Row>)
@@ -89,7 +89,7 @@ function FavoritesPage() {
       return (
         <Row key={stih?.id ?? id} className="justify-content-center page">
           <Col xs="auto">
-            <Stih stih={stih} />
+            <Stih stih={stih} learnFromFavorites />
           </Col>
         </Row>
       )
