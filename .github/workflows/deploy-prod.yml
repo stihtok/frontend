@@ -18,5 +18,5 @@ jobs:
         with:
           node-version: '19.x'
       - run: npm install
-      - run: PUBLIC_URL=${{ secrets.PROD_URL }} npm run build || true
+      - run: CI=false PUBLIC_URL=${{ secrets.PROD_URL }} npm run build
       - run: rsync -aI --delete-after build/* /opt/prod/frontend/
