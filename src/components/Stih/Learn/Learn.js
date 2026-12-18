@@ -17,27 +17,37 @@ export function LearnControls({ mode, onChange }) {
 // Keep the original characters in the flow so masking never changes line widths.
 export function LearnBody({ body, mode }) {
   const [revealed, setRevealed] = useState({});
-  useEffect(() => { setRevealed({}); }, [mode, body]);
+  const [markedLine, setMarkedLine] = useState(null);
+  useEffect(() => {
+    setRevealed({});
+    setMarkedLine(null);
+  }, [mode, body]);
   const reveal = key => setRevealed(previous => ({ ...previous, [`${mode}:${key}`]: true }));
   const isRevealed = key => revealed[`${mode}:${key}`];
-  const activate = (event, key) => {
+  const activate = (event, action) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      reveal(key);
+      action();
     }
   };
   let wordIndex = 0;
   return body.split('\n').map((line, lineIndex) => {
     let lineWord = 0;
     const lineKey = `line-${lineIndex}`;
-    const lineHidden = mode >= 3 && line.trim() && !isRevealed(lineKey);
+    const hasText = Boolean(line.trim());
+    const lineHidden = hasText && mode >= 3 && !isRevealed(lineKey);
+    const canMark = hasText && mode === 0;
+    const marked = canMark && markedLine === lineKey;
+    const toggleMark = () => setMarkedLine(previous => previous === lineKey ? null : lineKey);
+    const onLineClick = canMark ? toggleMark : lineHidden ? () => reveal(lineKey) : undefined;
     return <span key={lineIndex}>
       {lineIndex > 0 && '\n'}
-      <span className={lineHidden ? 'learn-line' : undefined}
-        role={lineHidden ? 'button' : undefined} tabIndex={lineHidden ? 0 : undefined}
+      <span className={onLineClick ? 'learn-line' : undefined}
+        role={onLineClick ? 'button' : undefined} tabIndex={onLineClick ? 0 : undefined}
         aria-label={lineHidden ? `Открыть строку ${lineIndex + 1}` : undefined}
-        onClick={lineHidden ? () => reveal(lineKey) : undefined}
-        onKeyDown={lineHidden ? event => activate(event, lineKey) : undefined}>
+        aria-pressed={canMark ? marked : undefined}
+        onClick={onLineClick}
+        onKeyDown={onLineClick ? event => activate(event, onLineClick) : undefined}>
         {line.split(/([\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*)/u).map((token, index) => {
           const isWord = /\p{L}/u.test(token);
           const ordinal = isWord ? ++lineWord : lineWord;
@@ -55,7 +65,7 @@ export function LearnBody({ body, mode }) {
             role={wordHint ? 'button' : undefined} tabIndex={wordHint ? 0 : undefined}
             aria-label={wordHint ? 'Открыть слово' : undefined}
             onClick={wordHint ? () => reveal(key) : undefined}
-            onKeyDown={wordHint ? event => activate(event, key) : undefined}>
+            onKeyDown={wordHint ? event => activate(event, () => reveal(key)) : undefined}>
             <span className={`learn-ink${keep === 0 ? ' learn-ink-hidden' : ''}`} aria-hidden={keep === 0 || undefined}>{token.slice(0, 1)}</span>
             <span className={`learn-ink${keep < token.length ? ' learn-ink-hidden' : ''}`} aria-hidden={keep < token.length || undefined}>{token.slice(1)}</span>
             <span className={`learn-underline${hidden || (mode === 4 && lineHidden && token.length > 0) ? ' learn-underline-visible' : ''}`} aria-hidden="true" />

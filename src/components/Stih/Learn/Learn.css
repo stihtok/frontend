@@ -1,5 +1,6 @@
 .stih-actions { position: relative; }
 .learn-action.learn-entry { position: absolute; left: calc(85% - 52px); top: 8px; width: 44px; justify-content: center; font-size: inherit; }
+a.learn-entry { animation: learn-label-in 400ms ease-in-out; }
 .learn-entry svg { width: 2em; height: 2em; }
 .learn-action {
   display: inline-flex;
@@ -29,6 +30,12 @@
 .learn-mode svg { width: 32px; height: 32px; flex-shrink: 0; }
 .learn-mode-label { animation: learn-label-in 500ms ease-in-out; }
 .learn-word, .learn-line { cursor: pointer; }
+.learn-line[aria-pressed] {
+  text-decoration: underline transparent;
+  text-underline-offset: .15em;
+  transition: text-decoration-color 300ms ease;
+}
+.learn-line[aria-pressed="true"] { text-decoration-color: tomato; }
 .learn-token { position: relative; }
 .learn-ink { opacity: 1; transition: opacity 550ms cubic-bezier(.4, 0, .2, 1); }
 .learn-ink-hidden { opacity: 0; user-select: none; }
@@ -40,6 +47,6 @@
 .learn-line:focus-visible .learn-underline { border-color: tomato; }
 @keyframes learn-label-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .learn-ink, .learn-action, .learn-underline { transition: none; }
-  .learn-mode-label, .learn-underline { animation: none; }
+  .learn-ink, .learn-action, .learn-underline, .learn-line[aria-pressed] { transition: none; }
+  a.learn-entry, .learn-mode-label, .learn-underline { animation: none; }
 }

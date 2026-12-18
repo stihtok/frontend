@@ -50,3 +50,21 @@ test('mode name is the only control and cycles back to the full text', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Сменить режим: По памяти' }));
   expect(onChange).toHaveBeenLastCalledWith(0);
 });
+
+test('full text underlines only one line at a time and clears it when the mode changes', () => {
+  const { rerender } = render(<LearnBody body={body} mode={0} />);
+  const [first, second] = screen.getAllByRole('button');
+  fireEvent.click(first);
+  expect(first.getAttribute('aria-pressed')).toBe('true');
+  expect(second.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(second);
+  expect(first.getAttribute('aria-pressed')).toBe('false');
+  expect(second.getAttribute('aria-pressed')).toBe('true');
+  fireEvent.keyDown(second, { key: 'Enter' });
+  expect(second.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(second);
+  rerender(<LearnBody body={body} mode={1} />);
+  expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+  rerender(<LearnBody body={body} mode={0} />);
+  expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+});

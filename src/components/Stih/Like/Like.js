@@ -1,65 +1,61 @@
-import "./Like.css"
+import "./Like.css";
 import { db } from "../../db";
 import { useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import ky from "ky";
 
-function Like(props) {
-    let stihId = props.id
-    let [ like, setLike ] = useState(false)
+function Like({ id: stihId, stih, children }) {
+    const saved = useLiveQuery(
+        () => db.likes.get({ stihId }).then(row => row ?? null),
+        [stihId]
+    );
+    const [isSaving, setIsSaving] = useState(false);
+    const liked = Boolean(saved);
 
-    async function getDefaultLikeState(stihId) {
-        const likeInDb = await db.likes.get({stihId: stihId});
-        if (likeInDb) {
-            setLike(true);
-            // Backfill full stih if absent
-            if (!likeInDb.stih && props.stih) {
-                await db.likes.put({
-                    ...likeInDb,
-                    stih: props.stih,
-                    likedAt: likeInDb.likedAt || Date.now(),
-                });
-            }
-        } else {
-            setLike(false);
-        }
-    }
-    
     useEffect(() => {
-        getDefaultLikeState(stihId);
-    }, []);
+        if (saved && !saved.stih && stih) {
+            db.likes.update(saved.id, {
+                stih,
+                likedAt: saved.likedAt || Date.now(),
+            }).catch(error => console.error("Не удалось обновить сохранённое стихотворение", error));
+        }
+    }, [saved, stih]);
 
-    async function likeDislike(likeStatus) {
+    async function updateLike(checked) {
+        setIsSaving(true);
         try {
-            if (likeStatus) {
-                setLike(true);
-                await db.likes.put({
-                    stihId: stihId,
-                    stih: props.stih ?? null,
-                    likedAt: Date.now(),
-                });
-                ky.get("/api/stih/" + stihId + "/like", { timeout: 20000 })
-                .catch((error) => {
-                    console.log("Like not sent")
-                });
-            } else {
-                setLike(false);
-                await db.likes.where("stihId").equals(stihId).delete();
-                ky.get("/api/stih/" + stihId + "/dislike", { timeout: 20000 })
-                .catch((error) => {
-                    console.log("Like not sent")
-                });
+            const changed = await db.transaction("rw", db.likes, async () => {
+                const row = await db.likes.get({ stihId });
+                if (checked === Boolean(row)) return false;
+
+                if (checked) {
+                    await db.likes.add({ stihId, stih, likedAt: Date.now() });
+                } else {
+                    await db.likes.delete(row.id);
+                }
+                return true;
+            });
+
+            if (changed) {
+                const action = checked ? "like" : "dislike";
+                ky.get(`/api/stih/${stihId}/${action}`, { timeout: 20000 })
+                    .catch(error => console.error("Не удалось отправить изменение уголка", error));
             }
-          } catch (error) {
-            console.log(`Не удалось поставить лайк ${error}`);
-          }
+        } catch (error) {
+            console.error("Не удалось изменить уголок", error);
+        } finally {
+            setIsSaving(false);
+        }
     }
 
     return (
         <div className="like-root">
-            <input type="checkbox" checked={like} autoComplete='off' onChange={e => likeDislike(e.target.checked)} />
+            {liked && children}
+            <input type="checkbox" checked={liked} disabled={saved === undefined || isSaving}
+                autoComplete="off" aria-label="В избранном" onChange={event => updateLike(event.target.checked)} />
             <div className="like-triangle"><div className="like-triangle-inner"></div></div>
         </div>
-    )
+    );
 }
 
 export default Like;
