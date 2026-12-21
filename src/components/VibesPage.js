@@ -1,5 +1,5 @@
 import "./MainApp.css";
-import { useState, useEffect } from "react";
+import { memo, startTransition, useEffect, useRef, useState } from "react";
 import { db } from "./db";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Container from "react-bootstrap/Container";
@@ -56,19 +56,71 @@ function VibeGradient({ colors }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.8, ease: "easeInOut" }}
+          transition={{ duration: reducedMotion ? 0 : 0.8, ease: "easeOut" }}
         />
       </AnimatePresence>
     </div>
   );
 }
 
+const batchSize = 6;
+const VibePoem = memo(Stih);
+
+function VibeFeed({ query, onError }) {
+  const [poems, setPoems] = useState(null);
+  const [limit, setLimit] = useState(batchSize);
+  const lastRow = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    ky.get(`/api/tags/query?${query}`, { timeout: 20000, signal })
+      .json()
+      .then(response => {
+        if (!signal.aborted) startTransition(() => setPoems(response));
+      })
+      .catch(() => {
+        if (!signal.aborted) onError(true);
+      });
+
+    return () => controller.abort();
+  }, [query, onError]);
+
+  // The API returns the entire selection. Mount only the poems near the reader.
+  useEffect(() => {
+    const row = lastRow.current;
+    if (!row || limit >= poems.length) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      startTransition(() => setLimit(limit + batchSize));
+    }, { root: row.closest(".App"), rootMargin: "0px 0px 1200px" });
+
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [poems, limit]);
+
+  if (!poems) return <Loading />;
+
+  return poems.slice(0, limit).map((stih, index) => (
+    <Animation key={stih.id}>
+      <Row ref={index === limit - 1 ? lastRow : null} className="justify-content-center page">
+        <Col xs="auto">
+          <VibePoem stih={stih} />
+        </Col>
+      </Row>
+    </Animation>
+  ));
+}
+
 function VibesPage() {
-  let [vibes, setVibes] = useState([]);
-  let [selectedVibes, setSelectedVibes] = useState([]);
-  let [vibeStihs, setVibeStihs] = useState([]);
-  let [isLoading, setIsLoading] = useState(true);
-  let [isError, setIsError] = useState(false);
+  const [vibes, setVibes] = useState([]);
+  const [selectedVibes, setSelectedVibes] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const query = selectedVibes.map(id => `q=${id}`).join("&");
   const selectedColors = selectedVibes
     .map(id => vibes.find(tag => tag.id === id))
     .filter(Boolean)
@@ -76,92 +128,44 @@ function VibesPage() {
   const colors = selectedColors.length ? selectedColors : defaultColors;
 
   useEffect(() => {
-    async function loadSelectedVibes() {
-      try {
-        const rows = await db.selectedVibes.orderBy("id").toArray();
-        const ids = rows.map(r => r.vibeId);
-        setSelectedVibes(ids);
-      } catch (e) {
-        // ignore db errors
-      }
-    }
-    loadSelectedVibes();
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([
+      ky.get("/api/tags/", { timeout: 20000, signal }).json(),
+      db.selectedVibes.orderBy("id").toArray().catch(() => []),
+    ]).then(([tags, saved]) => {
+      if (signal.aborted) return;
+      setVibes(tags);
+      setSelectedVibes(saved.map(row => row.vibeId));
+      setIsLoading(false);
+    }).catch(() => {
+      if (!signal.aborted) setIsError(true);
+    });
+
+    return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    setIsLoading(true);
-    ky
-      .get("/api/tags/", { timeout: 20000 })
-      .json()
-      .then((response) => {
-        setVibes(response);
-      })
-      .finally(() => setIsLoading(false))
-      .catch((error) => {
-        console.log(error);
-        setIsError(true);
-      });
-  }, []);
-
-  useEffect(() => {
-    if (selectedVibes.length === 0) {
-        setVibeStihs([]);
-        return;
-    }
-    setIsLoading(true);
-    const queryParams = selectedVibes.map(vibeId => `q=${vibeId}`).join('&');
-    const url = `/api/tags/query?${queryParams}`;
-    console.log(url);
-    ky
-      .get(url, { timeout: 20000 })
-      .json()
-      .then((response) => {
-        setVibeStihs(response);
-      })
-      .finally(() => setIsLoading(false))
-      .catch((error) => {
-        console.log(error);
-        setIsError(true);
-      });
-  }, [selectedVibes]);
-
-
-  if (isError) return <ErrorPage />
+  if (isError) return <ErrorPage />;
 
   async function handleTagClick(vibeId) {
-    setSelectedVibes(prev => {
-      if (prev.includes(vibeId)) {
-        return prev.filter(id => id !== vibeId);
-      } else {
-        return [...prev, vibeId];
-      }
-    });
-    try {
-      const exists = await db.selectedVibes.get({ vibeId });
-      if (exists) {
-        await db.selectedVibes.where("vibeId").equals(vibeId).delete();
-      } else {
-        await db.selectedVibes.add({ vibeId });
-      }
-    } catch (e) {
-      // ignore db errors
-    }
-  }
+    setSelectedVibes(prev => prev.includes(vibeId)
+      ? prev.filter(id => id !== vibeId)
+      : [...prev, vibeId]
+    );
 
-  function Feed() {
-    return (
-      vibeStihs.map((stih) => {
-        return (
-          <Animation key={stih.id}>
-          <Row className="justify-content-center page">
-            <Col xs="auto">
-              <Stih stih={stih} />
-            </Col>
-          </Row>
-          </Animation>
-        )
-      })
-    )
+    try {
+      // Keep consecutive taps in order even when the previous write is pending.
+      await db.transaction("rw", db.selectedVibes, async () => {
+        const saved = await db.selectedVibes.get({ vibeId });
+        if (saved) {
+          await db.selectedVibes.delete(saved.id);
+        } else {
+          await db.selectedVibes.add({ vibeId });
+        }
+      });
+    } catch {
+      // The selection still works without local storage.
+    }
   }
 
   return (
@@ -189,7 +193,8 @@ function VibesPage() {
             }
           </Col>
         </Row>
-        {isLoading ? <Loading /> : <Feed />}
+        {isLoading && <Loading />}
+        {query && <VibeFeed key={query} query={query} onError={setIsError} />}
         </Animation>
       </Container>
     </div>
