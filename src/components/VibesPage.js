@@ -1,4 +1,4 @@
-import "./MainApp.css";
+import PoemFeed from "./PoemFeed";
 import { memo, startTransition, useEffect, useRef, useState } from "react";
 import { db } from "./db";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -169,7 +169,7 @@ function VibesPage() {
   }
 
   return (
-    <div className="App vibes-page">
+    <PoemFeed className="vibes-page">
       <BackButton />
       <Navigation />
       <Container fluid>
@@ -197,7 +197,7 @@ function VibesPage() {
         {query && <VibeFeed key={query} query={query} onError={setIsError} />}
         </Animation>
       </Container>
-    </div>
+    </PoemFeed>
   );
 }
 

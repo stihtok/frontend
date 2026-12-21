@@ -1,4 +1,4 @@
-import "./MainApp.css";
+import PoemFeed from "./PoemFeed";
 import { useState, useEffect } from "react";
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
@@ -66,7 +66,7 @@ function AuthorFeedPage() {
     }))
   }
   return (
-    <div className="App">
+    <PoemFeed>
       <Container fluid>
           <Col xs="auto">
             <BackButton />
@@ -75,7 +75,7 @@ function AuthorFeedPage() {
             {isLoading ? <Loading /> : (searchObjects.length === 0 ? <div className="center error-page"><p>Ничего не нашлось...</p></div> : <SearchOutput />)}
           </Col>
       </Container>
-    </div>
+    </PoemFeed>
   );
 }
 

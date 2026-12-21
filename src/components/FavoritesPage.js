@@ -1,4 +1,4 @@
-import "./MainApp.css";
+import PoemFeed from "./PoemFeed";
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
@@ -106,7 +106,7 @@ function FavoritesPage() {
 
   return (
     
-    <div className="App">
+    <PoemFeed>
       <Navigation />
       <BackButton />
       <Animation>
@@ -116,7 +116,7 @@ function FavoritesPage() {
           </Col>
       </Container>
       </Animation>
-    </div>
+    </PoemFeed>
   );
 }
 

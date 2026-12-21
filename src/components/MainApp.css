@@ -6,6 +6,19 @@
   padding-bottom: 100px;
 }
 
+@supports (-moz-appearance: none) {
+  .poem-feed {
+    /* A horizontal scrollbar makes the snap viewport shorter than 100vh. */
+    overflow: hidden auto;
+  }
+
+  .poem-feed .stih,
+  .poem-feed .vibes {
+    /* The extra 40vh lets Firefox stop partway through even a short poem. */
+    scroll-margin-bottom: 0;
+  }
+}
+
 .page {
   border-bottom: 10px solid #fafafa;
   will-change: opacity;

@@ -1,4 +1,4 @@
-import "./MainApp.css";
+import PoemFeed from "./PoemFeed";
 import { useState, useEffect } from "react";
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
@@ -53,7 +53,7 @@ function AuthorFeedPage() {
   if (isError) return <ErrorPage />
 
   return (
-    <div className="App">
+    <PoemFeed>
       <BackButton />
       <Navigation />
       <Container fluid>
@@ -63,7 +63,7 @@ function AuthorFeedPage() {
         </Col>
         </Animation>
       </Container>
-    </div>
+    </PoemFeed>
     
   );
 }

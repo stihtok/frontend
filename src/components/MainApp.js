@@ -1,4 +1,4 @@
-import "./MainApp.css";
+import PoemFeed from "./PoemFeed";
 import { useState, useEffect } from "react";
 import Stih from "./Stih/Stih";
 import Container from "react-bootstrap/Container";
@@ -64,7 +64,7 @@ function MainApp() {
   if (isError) return <ErrorPage />
 
   return (
-      <div className="App">
+      <PoemFeed>
         <Navigation />
         <Container fluid>
         <Animation>
@@ -83,7 +83,7 @@ function MainApp() {
           })}
         </Animation>
         </Container>
-      </div>
+      </PoemFeed>
   );
 }
 
